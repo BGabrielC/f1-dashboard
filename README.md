@@ -1,6 +1,6 @@
 # F1 Dashboard
 
-Dashboard de Fórmula 1 (en inglés) con clasificaciones, escenarios de título, calendario, fichas de carrera y estadísticas de pilotos y constructores. Datos en vivo de [Jolpica F1](https://api.jolpi.ca/ergast/f1) (compatible con Ergast), sin base de datos ni API keys obligatorias.
+Formula 1 dashboard with standings, title scenarios, calendar, race pages and driver and constructor statistics. Live data from [Jolpica F1](https://api.jolpi.ca/ergast/f1) (Ergast-compatible), with no database and no required API keys.
 
 Demo: [f1-dashboard.gabrielcutas.com](https://f1-dashboard.gabrielcutas.com/)
 
@@ -10,55 +10,51 @@ Demo: [f1-dashboard.gabrielcutas.com](https://f1-dashboard.gabrielcutas.com/)
 - Tailwind CSS v4 + shadcn/ui (Base UI)
 - Recharts
 - Biome + Vitest
-- Docker (imagen en GHCR construida por GitHub Actions)
+- Docker
 
-## Fuentes de datos
+## Data sources
 
-- [Jolpica F1](https://api.jolpi.ca/ergast/f1) (CC BY-NC-SA 4.0, uso no comercial): clasificaciones, calendario, resultados, clasificación, paradas y vueltas. Caché en servidor y aviso propio cuando se alcanza el límite de peticiones.
-- [OpenF1](https://openf1.org) (CC BY-NC-SA 4.0, uso no comercial): datos de carrera adicionales para el análisis (opcional, nunca rompe la página). Las radios de equipo son © Formula 1 y solo se enlazan.
-- [Open-Meteo](https://open-meteo.com) (CC BY 4.0; API gratuita solo para uso no comercial): pronóstico del tiempo del fin de semana.
-- [TheSportsDB](https://www.thesportsdb.com): fotos de pilotos, solo las que marca como Creative Commons y siempre con su atribución.
-- [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT): trazados de circuito, dibujados como SVG propio.
+- [Jolpica F1](https://api.jolpi.ca/ergast/f1) (CC BY-NC-SA 4.0, non-commercial use): standings, calendar, results, qualifying, pit stops and laps. Server-side cache and a dedicated notice when the rate limit is reached.
+- [OpenF1](https://openf1.org) (CC BY-NC-SA 4.0, non-commercial use): additional race data for the analysis (optional, never breaks the page). Team radio recordings are © Formula 1 and are only linked.
+- [Open-Meteo](https://open-meteo.com) (CC BY 4.0; the free API is for non-commercial use only): weekend weather forecast.
+- [TheSportsDB](https://www.thesportsdb.com): driver photos, only those it marks as Creative Commons and always with their attribution.
+- [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT): circuit layouts, drawn as custom SVG.
 
-## Funcionalidad
+## Features
 
-- **Inicio**: cuenta atrás para la próxima carrera, podio de la última, top 5 de pilotos y constructores y progresión de puntos.
-- **Clasificación**: pilotos y constructores, con selector de temporada (1950–actualidad) y gráfica de progresión.
-- **Escenarios**: quién sigue vivo matemáticamente por el título, qué necesita el líder y simulador de la próxima carrera.
-- **Calendario**: una tarjeta por carrera agrupada por meses; cada una abre la ficha del circuito.
-- **Ficha de carrera/circuito**: trazado, resultados, análisis de la clasificación, posiciones ganadas y perdidas, paradas en boxes, vuelta rápida y velocidad media, gráficas de vueltas, pronóstico del tiempo, enlace de entradas y exportación del fin de semana a `.ics`.
-- **Piloto**: perfil con foto, resultados de la temporada, totales de toda su carrera, progresión y comparativa con su compañero.
-- **Constructor**: pilotos, puntos, resultados de la temporada y fiabilidad (abandonos por causa).
-- **Buscador global** de pilotos, constructores y circuitos con autocompletado (`/` o ⌘K).
-- **FAQ** con el sistema de puntuación e imagen Open Graph con el top 5 de pilotos.
+- **Home**: countdown to the next race, podium of the last one, top 5 drivers and constructors and points progression.
+- **Standings**: drivers and constructors, with a season picker (1950–present) and a progression chart.
+- **Scenarios**: who is still mathematically in the title fight, what the leader needs and a simulator for the next race.
+- **Calendar**: one card per race grouped by month; each one opens the circuit page.
+- **Race/circuit page**: layout, results, qualifying analysis, positions gained and lost, pit stops, fastest lap and average speed, lap charts, weather forecast, tickets link and weekend export to `.ics`.
+- **Driver**: profile with photo, season results, career totals, progression and comparison with their teammate.
+- **Constructor**: drivers, points, season results and reliability (retirements by cause).
+- **Global search** for drivers, constructors and circuits with autocomplete (`/` or ⌘K).
+- **FAQ** with the points system, and an Open Graph image with the top 5 drivers.
 
-## Comandos
+## Commands
 
 ```bash
 npm install
-npm run dev            # desarrollo
-npm run build          # build de producción
-npm run start          # servidor de producción
-npm run typecheck      # tipos
+npm run dev            # development
+npm run build          # production build
+npm run start          # production server
+npm run typecheck      # types
 npm run lint           # Biome
 npm run format         # Biome (write)
 npm test               # Vitest
-npm run build:layouts  # regenera los trazados de circuito (necesita red)
+npm run build:layouts  # regenerates the circuit layouts (needs network)
 ```
 
-## Variables de entorno
+## Environment variables
 
-| Variable | Obligatoria | Uso |
+| Variable | Required | Use |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | No | Dominio público para las imágenes Open Graph. Se fija al construir; por defecto, el de producción. |
-| `THESPORTSDB_API_KEY` | No | Clave propia de TheSportsDB; sin ella se usa la gratuita compartida. |
+| `NEXT_PUBLIC_SITE_URL` | No | Public domain for the Open Graph images. Set at build time; defaults to the production one. |
+| `THESPORTSDB_API_KEY` | No | Your own TheSportsDB key; without it the shared free key is used. |
 
-## Despliegue
+## License and notices
 
-Cada push a `main` construye la imagen `ghcr.io/bgabrielc/f1-dashboard` (privada) con GitHub Actions. El servidor la ejecuta detrás de un proxy inverso; la caché de datos vive en `/app/.next/cache`, que conviene montar como volumen.
+The code is licensed under the [MIT License](LICENSE). The data, images and trademarks shown by the app belong to their owners and keep their own terms: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## Licencia y avisos
-
-El código está bajo licencia [MIT](LICENSE). Los datos, imágenes y marcas que muestra la app pertenecen a sus dueños y mantienen sus propias condiciones: ver [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-Proyecto no oficial de aficionado, sin relación con las empresas de Formula 1. F1, FORMULA ONE, FORMULA 1, FIA FORMULA ONE WORLD CHAMPIONSHIP, GRAND PRIX y las marcas relacionadas son marcas registradas de Formula One Licensing B.V.
+Unofficial fan project, not associated with the Formula 1 companies. F1, FORMULA ONE, FORMULA 1, FIA FORMULA ONE WORLD CHAMPIONSHIP, GRAND PRIX and related marks are trademarks of Formula One Licensing B.V.
