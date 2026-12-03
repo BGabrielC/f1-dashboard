@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="F1 Dashboard">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c2c2e"/>
+      <stop offset="1" stop-color="#000000"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <path d="M16 46H43Q50 46 50 39.5L50 36Q50 33 47 31.5L44.5 30Q42.5 29 44 27L49.5 20Q51.5 17.5 49.5 15.5Q47.5 13.5 45 15L33 22.5Q31 23.8 29.4 22L25.6 17.6Q23.5 15.2 20.8 16.8L15.4 20Q12.5 21.8 12.5 25.2V42.5Q12.5 46 16 46Z" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M27 42V50" stroke="#ffd426" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

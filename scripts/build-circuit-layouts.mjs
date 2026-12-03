@@ -1,0 +1,201 @@
+// Generates src/lib/circuitLayouts.ts from bacinger/f1-circuits (MIT):
+// https://github.com/bacinger/f1-circuits
+//
+// Usage: npm run build:layouts
+import { writeFile } from "node:fs/promises";
+
+const SOURCE =
+  "https://raw.githubusercontent.com/bacinger/f1-circuits/master/f1-circuits.geojson";
+const OUTPUT = new URL("../src/lib/circuitLayouts.ts", import.meta.url);
+
+// bacinger id -> Jolpica circuitId
+const CIRCUIT_IDS = {
+  "ae-2009": "yas_marina",
+  "ar-1952": "galvez",
+  "at-1969": "red_bull_ring",
+  "au-1953": "albert_park",
+  "az-2016": "baku",
+  "be-1925": "spa",
+  "bh-2002": "bahrain",
+  "br-1940": "interlagos",
+  "br-1977": "jacarepagua",
+  "ca-1978": "villeneuve",
+  "cn-2004": "shanghai",
+  "de-1927": "nurburgring",
+  "de-1932": "hockenheimring",
+  "es-1991": "catalunya",
+  "es-2026": "madring",
+  "fr-1960": "magny_cours",
+  "fr-1969": "ricard",
+  "gb-1948": "silverstone",
+  "hu-1986": "hungaroring",
+  "it-1914": "mugello",
+  "it-1922": "monza",
+  "it-1953": "imola",
+  "jp-1962": "suzuka",
+  "mc-1929": "monaco",
+  "mx-1962": "rodriguez",
+  "my-1999": "sepang",
+  "nl-1948": "zandvoort",
+  "pt-1972": "estoril",
+  "pt-2008": "portimao",
+  "qa-2004": "losail",
+  "ru-2014": "sochi",
+  "sa-2021": "jeddah",
+  "sg-2008": "marina_bay",
+  "tr-2005": "istanbul",
+  "us-1909": "indianapolis",
+  "us-1956": "watkins_glen",
+  "us-2012": "americas",
+  "us-2022": "miami",
+  "us-2023": "vegas",
+  "za-1961": "kyalami",
+};
+
+const SIZE = 100;
+const PADDING = 4;
+const TOLERANCE = 0.3;
+const CLOSE_RATIO = 0.03;
+
+function distanceToSegment(point, start, end) {
+  const dx = end[0] - start[0];
+  const dy = end[1] - start[1];
+  const lengthSquared = dx * dx + dy * dy;
+
+  if (lengthSquared === 0) {
+    return Math.hypot(point[0] - start[0], point[1] - start[1]);
+  }
+
+  const t = Math.max(
+    0,
+    Math.min(
+      1,
+      ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / lengthSquared,
+    ),
+  );
+
+  return Math.hypot(
+    point[0] - (start[0] + t * dx),
+    point[1] - (start[1] + t * dy),
+  );
+}
+
+// Ramer-Douglas-Peucker
+function simplify(points, tolerance) {
+  if (points.length < 3) {
+    return points;
+  }
+
+  let maxDistance = 0;
+  let index = 0;
+
+  for (let i = 1; i < points.length - 1; i++) {
+    const distance = distanceToSegment(
+      points[i],
+      points[0],
+      points[points.length - 1],
+    );
+
+    if (distance > maxDistance) {
+      maxDistance = distance;
+      index = i;
+    }
+  }
+
+  if (maxDistance <= tolerance) {
+    return [points[0], points[points.length - 1]];
+  }
+
+  const left = simplify(points.slice(0, index + 1), tolerance);
+  const right = simplify(points.slice(index), tolerance);
+
+  return [...left.slice(0, -1), ...right];
+}
+
+function toLayout(coordinates) {
+  const meanLat =
+    coordinates.reduce((sum, [, lat]) => sum + lat, 0) / coordinates.length;
+  const scaleX = Math.cos((meanLat * Math.PI) / 180);
+  const projected = coordinates.map(([lon, lat]) => [lon * scaleX, -lat]);
+
+  const xs = projected.map(([x]) => x);
+  const ys = projected.map(([, y]) => y);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const width = Math.max(...xs) - minX;
+  const height = Math.max(...ys) - minY;
+  const scale = (SIZE - PADDING * 2) / Math.max(width, height);
+
+  const normalized = projected.map(([x, y]) => [
+    (x - minX) * scale + PADDING,
+    (y - minY) * scale + PADDING,
+  ]);
+  const simplified = simplify(normalized, TOLERANCE);
+
+  const first = simplified[0];
+  const last = simplified[simplified.length - 1];
+  const closed =
+    Math.hypot(first[0] - last[0], first[1] - last[1]) < SIZE * CLOSE_RATIO;
+  const round = (value) => Math.round(value * 10) / 10;
+
+  const path = simplified
+    .map(([x, y], i) => `${i === 0 ? "M" : "L"}${round(x)} ${round(y)}`)
+    .join("");
+
+  return {
+    d: closed ? `${path}Z` : path,
+    viewBox: `0 0 ${round(width * scale + PADDING * 2)} ${round(height * scale + PADDING * 2)}`,
+  };
+}
+
+const response = await fetch(SOURCE);
+
+if (!response.ok) {
+  throw new Error(`Could not download ${SOURCE}: ${response.status}`);
+}
+
+const { features } = await response.json();
+const layouts = {};
+
+for (const feature of features) {
+  const circuitId = CIRCUIT_IDS[feature.properties.id];
+
+  if (!circuitId) {
+    console.warn(`Skipping unmapped circuit: ${feature.properties.id}`);
+    continue;
+  }
+
+  layouts[circuitId] = toLayout(feature.geometry.coordinates);
+}
+
+const missing = Object.values(CIRCUIT_IDS).filter((id) => !layouts[id]);
+
+if (missing.length > 0) {
+  throw new Error(`Missing layouts for: ${missing.join(", ")}`);
+}
+
+const entries = Object.keys(layouts)
+  .sort()
+  .map(
+    (id) =>
+      `  ${id}: {\n    d: ${JSON.stringify(layouts[id].d)},\n    viewBox: ${JSON.stringify(layouts[id].viewBox)},\n  },`,
+  )
+  .join("\n");
+
+await writeFile(
+  OUTPUT,
+  `// Generated by scripts/build-circuit-layouts.mjs from bacinger/f1-circuits (MIT).
+// Do not edit by hand, run \`npm run build:layouts\`.
+
+export interface CircuitLayoutShape {
+  d: string;
+  viewBox: string;
+}
+
+export const CIRCUIT_LAYOUTS: Record<string, CircuitLayoutShape> = {
+${entries}
+};
+`,
+);
+
+console.log(`Wrote ${Object.keys(layouts).length} circuit layouts.`);
